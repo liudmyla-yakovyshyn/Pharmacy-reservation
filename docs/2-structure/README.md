@@ -53,7 +53,7 @@ classDiagram
     Medicine "0..*" -- "1..*" Category : belongs to
     Patient "1" -- "0..*" Reservation : places
     BranchStock "1" -- "0..*" Reservation : reserves from
-    Pharmacist "1" -- "0..*" Reservation : prepares
+    Pharmacist "0..1" -- "0..*" Reservation : prepares
     Reservation ..> ReservationStatus
 ```
 
@@ -61,11 +61,13 @@ How to read it:
 
 - A **Branch** employs one or more **Pharmacists**; each pharmacist works at exactly one branch.
 - A **Branch** tracks zero or more **BranchStock** entries; each branch stock entry belongs to exactly one branch.
-- A **Medicine** is stocked in zero or more **BranchStock** entries; each branch stock entry is for exactly one medicine.
-- A **Medicine** belongs to one or more **Categories**; a category groups zero or more medicines.
+- A **Medicine** is stocked in zero or more **BranchStock** entries (at different branches); each branch stock entry is for exactly one medicine.
+- A **Medicine** belongs to one or more **Categories** (for example Pain Relief, Cold and Flu, Vitamins); a category groups zero or more medicines — many-to-many.
 - A **Patient** places zero or more **Reservations** over time; each reservation belongs to exactly one patient.
 - A **BranchStock** entry has zero or more **Reservations** against it over time; each reservation reserves packs from exactly one branch stock entry.
-- A **Pharmacist** prepares zero or more **Reservations**; each reservation is prepared by a pharmacist.
+- A **Pharmacist** prepares zero or more **Reservations**; a reservation is prepared by zero or one pharmacist (none while `Requested`, one once marked `Ready`).
+- `/availableQuantity` is **derived**: `quantityOnHand` minus the sum of `quantity` across all active (`Requested` or `Ready`) reservations for that branch stock. It is computed on demand, not stored.
+- Plain associations are used instead of composition because reservation records must remain in history even if a medicine is later discontinued at a branch.
 
 A rule that the diagram cannot show: **a patient can hold at most 3 active reservations (`Requested` or `Ready`) at once, and each reservation must be for 1 to 5 packs without exceeding `/availableQuantity`.**
 
@@ -80,7 +82,7 @@ erDiagram
     categories ||--o{ medicine_categories : groups
     patients ||--o{ reservations : places
     branch_stocks ||--o{ reservations : "reserves from"
-    pharmacists ||--o{ reservations : prepares
+    pharmacists |o--o{ reservations : prepares
 
     branches {
         integer id PK
@@ -143,7 +145,7 @@ erDiagram
 | `Branch "1" -- "1..*" Pharmacist` | `pharmacists.branch_id` FK (`NOT NULL`) | one-to-many: foreign key placed on the "many" side |
 | `Branch "1" -- "0..*" BranchStock` and `Medicine "1" -- "0..*" BranchStock` | `branch_stocks.branch_id` FK, `branch_stocks.medicine_id` FK | one-to-many: foreign keys on the "many" side, paired with `UNIQUE(branch_id, medicine_id)` |
 | `Patient "1" -- "0..*" Reservation` and `BranchStock "1" -- "0..*" Reservation` | `reservations.patient_id` FK, `reservations.branch_stock_id` FK | one-to-many: non-null foreign keys on `reservations` |
-| `Pharmacist "1" -- "0..*" Reservation` | `reservations.pharmacist_id` FK | one-to-many: foreign key on `reservations` |
+| `Pharmacist "0..1" -- "0..*" Reservation` | `reservations.pharmacist_id` FK (nullable) | optional one-to-many (`0..1`): nullable foreign key on the "many" side |
 | `Medicine "0..*" -- "1..*" Category` | join table `medicine_categories (medicine_id PK, FK; category_id PK, FK)` | many-to-many: resolved with a join table whose composite primary key is both foreign keys |
 | `status : ReservationStatus` | `reservations.status` (`text`) | enumeration becomes a text column restricted to the 5 enum values via a `CHECK` constraint |
 | `BranchStock./availableQuantity` | — | derived attribute: computed by query, never stored |
