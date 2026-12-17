@@ -21,3 +21,12 @@ Never give an AI tool passwords, keys or other people's personal data.
 | **What I asked** | After committing my draft of `docs/2-structure/README.md`, I pasted the UC2 specification and the Lab 2 page to check domain purity, bidirectional multiplicity readings, and crow's-foot alignment in the ERD. |
 | **What I accepted** | Changed `Pharmacist`–`Reservation` multiplicity from `1` to `0..1` (and `pharmacists \|o--o{ reservations` with a nullable `pharmacist_id` FK in the ERD) because a newly `Requested` reservation has no pharmacist assigned yet; also added the explicit notes for `/availableQuantity` and why plain associations are used instead of composition. Checked both Mermaid diagrams by rendering them. |
 | **What I rejected, and why** | Rejected adding an abstract `User` superclass for `Patient` and `Pharmacist` and rejected adding a separate `Prescription` class: `Patient` and `Pharmacist` share only a name and store different domain data (`phone`/`email` vs. `licenseNumber`), and a boolean `requiresPrescription` on `Medicine` is enough for reservation scope. |
+
+## Lab 3 — 2026-12-17
+
+| | |
+|---|---|
+| **Tool** | ChatGPT |
+| **What I asked** | After committing my Lab 3 draft and findings `F1`–`F2`, I pasted UC2, `ReservationStatus`, and `docs/3-behavior/README.md` to check for missing replies, step mismatches, and dangerous state-event edge cases (races or timeouts). |
+| **What I accepted** | Added finding **F3** (`Expired × completePickup`) for a patient arriving after the 24-hour pickup window and added `TC5` to test it; also restructured the sequence diagram so extension `4a` (invalid quantity) returns `400 Bad Request` before querying the database. Checked both Mermaid diagrams and every cell of the state-event table manually. |
+| **What I rejected, and why** | Rejected adding intermediate states `Packing` and `PendingSms`: packing takes a couple of minutes at the counter and SMS retry is an operational detail, so extra states would complicate `ReservationStatus` without helping patients or pharmacists. |
