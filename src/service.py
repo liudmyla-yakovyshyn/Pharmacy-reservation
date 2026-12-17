@@ -216,7 +216,10 @@ class ReservationService:
             # Extension 4b: patient cannot hold more than 3 active reservations (BR-2)
             active_list = self.active_reservations_for_patient(patient_id)
             if len(active_list) >= MAX_ACTIVE_RESERVATIONS_PER_PATIENT:
-                raise ConflictError("Patient already has 3 active reservations")
+                raise ConflictError(
+                    "Patient already has 3 active reservations",
+                    activeReservations=active_list,
+                )
 
             # Extension 4c: branch available quantity must cover requested quantity (BR-1)
             avail = self.available_quantity(int(stock["id"]))

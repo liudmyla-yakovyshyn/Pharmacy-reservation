@@ -55,7 +55,7 @@ How it follows the use case ([UC2](../1-requirements/README.md#use-case-specific
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Requested : reserve
+    [*] --> Requested : reserve / send confirmation SMS
     Requested --> Ready : markReady [branch stock covers Ready + this] / send pickup SMS
     Requested --> Cancelled : cancel / send cancellation SMS
     Ready --> PickedUp : completePickup / deduct branch stock

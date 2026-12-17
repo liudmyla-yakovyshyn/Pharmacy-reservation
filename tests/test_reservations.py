@@ -64,8 +64,9 @@ class ReservationServiceTests(unittest.TestCase):
         self.service.reserve_medicine(1, 1, 2, 1, now=self.t0)
         self.service.reserve_medicine(1, 2, 1, 1, now=self.t0)
 
-        with self.assertRaises(ConflictError):
+        with self.assertRaises(ConflictError) as ctx:
             self.service.reserve_medicine(1, 2, 4, 1, now=self.t0)
+        self.assertEqual(len(ctx.exception.payload["activeReservations"]), 3)
 
     def test_extension_4c_insufficient_available_quantity(self) -> None:
         # Branch 1, medicine 3 (Vitamin D3) has quantity_on_hand = 2
