@@ -22,6 +22,20 @@ Pharmacy Reservation is a web system for a local chain of neighborhood pharmacie
 
 How AI was used: [docs/ai-log.md](docs/ai-log.md).
 
+## Run the code
+
+Python 3.10 or newer; no extra libraries to install.
+
+```bash
+python3 src/server.py
+```
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Example requests and model comparison: [docs/5-build](docs/5-build/README.md#how-to-run-it).
+
 ## Business rules
 
 | # | Rule |

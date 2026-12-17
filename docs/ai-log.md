@@ -39,3 +39,12 @@ Never give an AI tool passwords, keys or other people's personal data.
 | **What I asked** | After committing `workspace.dsl` and `docs/4-architecture/README.md`, I pasted them together with `use-case-diagram.puml` and the Lab 3 sequence diagram for a quick check of actor/container name consistency and missing technical trade-offs in ADR-001. |
 | **What I accepted** | Added the SQLite single-file write-serialization cost to ADR-001's consequences and documented why splitting Inventory and Reservations into two separate services was rejected. Verified all element names against Labs 1 and 3 and checked both exported SVGs. |
 | **What I rejected, and why** | Rejected adding a Redis cache container for medicine search and a separate message queue container for SMS delivery: every extra container adds deployment and monitoring overhead that a small local pharmacy chain does not need. |
+
+## Lab 5 — 2026-12-17
+
+| | |
+|---|---|
+| **Tool** | ChatGPT |
+| **What I asked** | Asked for help drafting the `BaseHTTPRequestHandler` JSON request/response boilerplate in `src/server.py`, and after committing my working code and draft comparison table, ran a read-only consistency check across all five lab pages, `src/`, and `tests/`. |
+| **What I accepted** | Adapted the JSON helper methods in `src/server.py`, and repaired two confirmed mismatches: returning `activeReservations` on `409 Conflict` for extension `4b` and adding `/ send confirmation SMS` to the initial arrow of the Lab 3 state machine. Verified by running all 16 automated tests and live HTTP requests. |
+| **What I rejected, and why** | Rejected rewriting the backend with Flask + SQLAlchemy (standard library `http.server` and `sqlite3` require zero installation on another machine) and rejected adding an in-memory stock cache that would contradict ADR-001's single transactional source of truth. |
