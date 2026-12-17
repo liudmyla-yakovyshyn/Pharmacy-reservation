@@ -1,0 +1,8 @@
+*.db
+*.db-journal
+*.db-wal
+__pycache__/
+*.pyc
+.venv/
+.idea/
+.DS_Store
