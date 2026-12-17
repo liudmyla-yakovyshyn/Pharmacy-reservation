@@ -39,5 +39,6 @@ Traceability to the earlier models:
 - ✓ Any future client (such as a mobile app or an in-pharmacy counter terminal) can call the same API without duplicating domain logic.
 - ✗ Every validation and reservation action requires a network round-trip to the API (`POST /reservations`), so the Web App cannot accept reservations offline.
 - ✗ Even trivial input mistakes (such as requesting 6 packs) hit the API unless the Web App also mirrors non-authoritative hints in the UI.
+- ✗ SQLite serializes concurrent write transactions to one database file; if the chain grows from a handful of local branches to hundreds of pharmacies, migrating the Database container to PostgreSQL will be necessary.
 
-**Alternatives that were rejected.** *Validate stock in the Web App against cached catalog data:* avoids an initial server round-trip, but concurrent patients can oversell the last pack and browser validation can be bypassed.
+**Alternatives that were rejected.** *Validate stock in the Web App against cached catalog data:* avoids an initial server round-trip, but concurrent patients can oversell the last pack and browser validation can be bypassed. *Split Inventory and Reservations into two separate microservices with separate databases:* removes single-file write contention, but turns one local SQL transaction into a distributed saga across two services, adding operational overhead that a small local pharmacy chain does not need.

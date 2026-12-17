@@ -30,3 +30,12 @@ Never give an AI tool passwords, keys or other people's personal data.
 | **What I asked** | After committing my Lab 3 draft and findings `F1`–`F2`, I pasted UC2, `ReservationStatus`, and `docs/3-behavior/README.md` to check for missing replies, step mismatches, and dangerous state-event edge cases (races or timeouts). |
 | **What I accepted** | Added finding **F3** (`Expired × completePickup`) for a patient arriving after the 24-hour pickup window and added `TC5` to test it; also restructured the sequence diagram so extension `4a` (invalid quantity) returns `400 Bad Request` before querying the database. Checked both Mermaid diagrams and every cell of the state-event table manually. |
 | **What I rejected, and why** | Rejected adding intermediate states `Packing` and `PendingSms`: packing takes a couple of minutes at the counter and SMS retry is an operational detail, so extra states would complicate `ReservationStatus` without helping patients or pharmacists. |
+
+## Lab 4 — 2026-12-17
+
+| | |
+|---|---|
+| **Tool** | ChatGPT |
+| **What I asked** | After committing `workspace.dsl` and `docs/4-architecture/README.md`, I pasted them together with `use-case-diagram.puml` and the Lab 3 sequence diagram for a quick check of actor/container name consistency and missing technical trade-offs in ADR-001. |
+| **What I accepted** | Added the SQLite single-file write-serialization cost to ADR-001's consequences and documented why splitting Inventory and Reservations into two separate services was rejected. Verified all element names against Labs 1 and 3 and checked both exported SVGs. |
+| **What I rejected, and why** | Rejected adding a Redis cache container for medicine search and a separate message queue container for SMS delivery: every extra container adds deployment and monitoring overhead that a small local pharmacy chain does not need. |
