@@ -1,30 +1,30 @@
-workspace "Name of Your System" "One sentence: what the system is for." {
+workspace "Pharmacy Reservation" "Medicine reservation and pickup tracking for a local pharmacy chain." {
 
     model {
-        roleOne = person "Role One" "What this person wants from the system"
-        roleTwo = person "Role Two" "What this person wants from the system"
+        patient = person "Patient" "Searches medicines by branch, reserves packs for pickup, and cancels unused reservations"
+        pharmacist = person "Pharmacist" "Updates branch stock, prepares reserved packs, and completes pickups at the counter"
 
-        yourSystem = softwareSystem "Name of Your System" "What the system does, in one sentence" {
-            webApp = container "Web App" "What the users see and do here" "HTML, JavaScript" "Browser"
-            api = container "API" "The business rules of the system" "Python"
-            database = container "Database" "What the system remembers" "SQLite" "Database"
+        pharmacyReservation = softwareSystem "Pharmacy Reservation" "Medicine reservation and pickup tracking for a local pharmacy chain" {
+            webApp = container "Web App" "Browser interface for patients and pharmacists; no business rules" "HTML, JavaScript" "Browser"
+            api = container "API" "REST API enforcing reservation limits, stock availability, and life-cycle transitions" "Python"
+            database = container "Database" "Stores branches, medicines, categories, stock levels, users, and reservations" "SQLite" "Database"
         }
 
-        externalSystem = softwareSystem "External System" "What it does for your system" "External"
+        smsGateway = softwareSystem "SMS Gateway" "Delivers reservation confirmations, pickup codes, and cancellation or expiry notices" "External"
 
-        roleOne -> webApp "Does something with"
-        roleTwo -> webApp "Does something else with"
-        webApp -> api "Calls" "JSON/HTTP"
-        api -> database "Reads and writes" "SQL"
-        api -> externalSystem "Sends something through" "HTTPS"
+        patient -> webApp "Searches medicines, reserves packs, and cancels reservations using"
+        pharmacist -> webApp "Prepares reservations, records pickups, and updates stock using"
+        webApp -> api "Sends requests to" "JSON/HTTP"
+        api -> database "Reads and writes inventory and reservations in" "SQL"
+        api -> smsGateway "Sends patient SMS notifications through" "HTTPS"
     }
 
     views {
-        systemContext yourSystem "context" {
+        systemContext pharmacyReservation "context" {
             include *
             autolayout tb
         }
-        container yourSystem "containers" {
+        container pharmacyReservation "containers" {
             include *
             autolayout tb
         }

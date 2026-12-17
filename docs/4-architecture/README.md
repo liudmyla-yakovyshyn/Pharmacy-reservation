@@ -1,34 +1,43 @@
 # Lab 4 — Architecture
 
-The model is one text file: [workspace.dsl](workspace.dsl) (Structurizr DSL). Both pictures below are **views of that
-one model**, exported from it.
+The architecture model lives in a single source file: [workspace.dsl](workspace.dsl) (Structurizr DSL). Both diagrams below are **views exported from that model**, not drawn by hand.
 
 ## System context view
 
-![System context view](context.svg)
+Who interacts with **Pharmacy Reservation**, and which external system does it depend on?
+
+![System context view of Pharmacy Reservation](context.svg)
 
 ## Container view
 
-![Container view](containers.svg)
+Which deployable parts and data stores make up **Pharmacy Reservation**, and how do they communicate?
+
+![Container view of Pharmacy Reservation](containers.svg)
 
 | Container | Technology | What it is responsible for |
 |---|---|---|
-| **Web App** | _TODO_ | _TODO_ |
-| **API** | _TODO_ | _TODO_ |
-| **Database** | _TODO_ | _TODO_ |
+| **Web App** | HTML, JavaScript | browser screens for patients and pharmacists (medicine search, reservation form, pharmacist queue); holds no business rules |
+| **API** | Python | REST endpoints and all domain rules: stock availability, per-patient limits (BR-1, BR-2), life-cycle transitions and guard (BR-3..BR-5), and SMS triggering |
+| **Database** | SQLite | durable relational storage for branches, pharmacists, medicines, categories, branch stocks, patients, and reservations, enforcing keys and `CHECK` constraints |
 
-## ADR-001 — TODO: the decision, as one short sentence
+Traceability to the earlier models:
+
+- The two **persons** (`Patient`, `Pharmacist`) and the **external system** (`SMS Gateway`) match the actors of the [use case diagram](../1-requirements/README.md) with identical names.
+- The three **containers** (`Web App`, `API`, `Database`) match the system participants of the [sequence diagram](../3-behavior/README.md), and every message travels along an arrow of this view (`Web App → API → Database`, `API → SMS Gateway`).
+
+## ADR-001 — Enforce stock and reservation rules on the server inside database transactions
 
 **Status:** accepted
 
-**Context.** _TODO: the situation that makes a decision necessary, and what makes it hard. Refer to your models:
-a use case step, an extension, a business rule._
+**Context.** In `UC2 Reserve Medicine` (step 4, extensions 4a–4c), the system must verify that a patient requests 1–5 packs, holds fewer than 3 active reservations (BR-2), and does not exceed a branch's `/availableQuantity` (BR-1). At the same time, pharmacists update physical shelf stock and mark reservations `Ready` (BR-3). If stock availability or limit checks were trusted on the client side in the Web App, two patients viewing cached catalog numbers could both reserve the last pack, and a modified browser request could bypass the active-reservation limit.
 
-**Decision.** _TODO: what you decided, in the active voice: "The API …"._
+**Decision.** The **Web App** stays thin and never acts as an authority for business rules. The **API** validates all reservation limits, stock availability, and state transitions inside a single **Database** transaction (`BEGIN IMMEDIATE` in SQLite), reinforced by relational foreign keys and `CHECK` constraints on `branch_stocks` and `reservations`.
 
 **Consequences.**
 
-- ✓ _TODO: what becomes easier or safer_
-- ✗ _TODO: what becomes harder — every real decision has a price_
+- ✓ Stock counts and active reservation limits have one authoritative source, preventing overselling caused by stale browser pages.
+- ✓ Any future client (such as a mobile app or an in-pharmacy counter terminal) can call the same API without duplicating domain logic.
+- ✗ Every validation and reservation action requires a network round-trip to the API (`POST /reservations`), so the Web App cannot accept reservations offline.
+- ✗ Even trivial input mistakes (such as requesting 6 packs) hit the API unless the Web App also mirrors non-authoritative hints in the UI.
 
-**Alternatives that were rejected.** _TODO (optional): what else you considered, and why not._
+**Alternatives that were rejected.** *Validate stock in the Web App against cached catalog data:* avoids an initial server round-trip, but concurrent patients can oversell the last pack and browser validation can be bypassed.
