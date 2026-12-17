@@ -28,3 +28,6 @@ How AI was used: [docs/ai-log.md](docs/ai-log.md).
 |---|---|
 | BR-1 | A branch's *available quantity* of a medicine is its `quantityOnHand` minus the total quantity of all *active* (`Requested` or `Ready`) reservations for that medicine at that branch. A new reservation cannot exceed the available quantity. |
 | BR-2 | A patient may reserve between 1 and 5 packs in a single reservation and hold at most 3 *active* (`Requested` or `Ready`) reservations at the same time. |
+| BR-3 | A pharmacist can mark a reservation `Ready` only if the branch's physical `quantityOnHand` covers all `Ready` reservations plus this one. |
+| BR-4 | A `Ready` reservation that is not picked up within 24 hours expires automatically (`Expired`), releasing its held stock. |
+| BR-5 | A patient can cancel a reservation while it is `Requested` or `Ready`, before pickup. |

@@ -55,22 +55,41 @@ stateDiagram-v2
     Requested --> Ready : markReady [branch stock covers Ready + this] / send pickup SMS
     Requested --> Cancelled : cancel / send cancellation SMS
     Ready --> PickedUp : completePickup / deduct branch stock
+    Ready --> Cancelled : cancel / send cancellation SMS
     Ready --> Expired : after(24 hours) / send expiry SMS
     PickedUp --> [*]
     Cancelled --> [*]
     Expired --> [*]
 ```
 
-The states are the five values of `ReservationStatus` in the [class diagram](../2-structure/README.md).
+The states match the five values of `ReservationStatus` in the [class diagram](../2-structure/README.md). The guard `[branch stock covers Ready + this]` protects against shelf discrepancies caused by walk-in counter sales between the time a reservation is `Requested` and the time a pharmacist packs it (BR-3).
 
 ## State-event table
+
+Every state meets every event. Each cell specifies **→ State** (transition), **reject** (refused with an error, state unchanged), or **n/a** (event cannot occur in that state).
 
 | State \ Event | markReady | completePickup | cancel | after(24 hours) |
 |---|---|---|---|---|
 | **Requested** | → Ready, if branch stock covers Ready + this; else reject | reject | → Cancelled | n/a |
-| **Ready** | reject | → PickedUp | reject | → Expired |
+| **Ready** | reject | → PickedUp | → Cancelled **(F1)** | → Expired |
 | **PickedUp** | reject | reject | reject | n/a |
-| **Cancelled** | reject | reject | reject | n/a |
+| **Cancelled** | reject **(F2)** | reject | reject | n/a |
 | **Expired** | reject | reject | reject | n/a |
 
-*n/a:* the 24-hour pickup timer starts only when a reservation enters `Ready` and stops once it leaves `Ready`.
+*n/a:* the 24-hour pickup timer runs only while a reservation is `Ready` and stops when it leaves `Ready`.
+
+## Findings
+
+| # | Cell | What the table showed | Decision |
+|---|---|---|---|
+| **F1** | `Ready × cancel` | The first draft allowed cancellation only from `Requested`. If a patient buys the medicine elsewhere after the pharmacist already packed it, those packs would stay locked off the shelf for the full 24 hours. | Allowed. Added transition **Ready → Cancelled : cancel / send cancellation SMS** (BR-5). Available quantity increases immediately. |
+| **F2** | `Cancelled × markReady` | A pharmacist working through a slightly stale queue may try to mark a reservation `Ready` moments after the patient cancelled it. | **Reject** with a 409 conflict error. The API checks the current database status inside a transaction before changing state. |
+
+## Tests that follow from the model
+
+| Test | Events | Expected | Covers |
+|---|---|---|---|
+| TC1 | `reserve`, `markReady`, `completePickup` | `PickedUp`, branch `quantityOnHand` reduced by reserved quantity | main life-cycle path |
+| TC2 | walk-in sale lowers shelf stock below `Ready + requested`; pharmacist runs `markReady` | `markReady` rejected; reservation remains `Requested` | BR-3 guard |
+| TC3 | `reserve`, `markReady`, `cancel` | `Cancelled`; branch `/availableQuantity` restored | F1 |
+| TC4 | `reserve`, `cancel`, `markReady` | `markReady` rejected; reservation stays `Cancelled` | F2 |
